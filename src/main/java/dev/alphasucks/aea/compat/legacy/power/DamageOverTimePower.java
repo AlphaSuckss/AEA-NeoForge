@@ -11,6 +11,8 @@ import dev.overgrown.apoli.power.PowerType;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Difficulty;
@@ -56,26 +58,27 @@ public final class DamageOverTimePower extends PowerType<DamageOverTimePower.Con
     }
 
     /**
-     * Two aux stamps per power: when the current spell in the condition began, and when the entity last left it
-     * ({@code -1} while inside). They only change on entering or leaving, so the container isn't dirtied every tick.
-     * 20 ticks outside resets the spell, as in Apoli 2.9.
+     * Two stamps per power, kept in its aux NBT: when the current spell in the condition began, and when the entity last
+     * left it ({@code -1} while inside). They only change on entering or leaving, so the container isn't dirtied every tick.
+     * 20 ticks outside resets the spell, as in Apoli 2.9. (The aux NBT is the per-power store every Overgrown version keeps.)
      */
     @Override
     public void tick(ResourceLocation id, Config cfg, PowerContainer container) {
         LivingEntity entity = container.owner();
         if (entity == null || entity.level().isClientSide || !(container instanceof PowerContainerImpl impl)) return;
         int now = (int) entity.level().getGameTime();
-        int[] st = impl.getAuxInts(id);
-        int start = st != null && st.length == 2 ? st[0] : now, left = st != null && st.length == 2 ? st[1] : now - 20;
+        CompoundTag st = impl.getAuxNbt(id);
+        boolean known = st != null && st.contains(START, Tag.TAG_INT) && st.contains(LEFT, Tag.TAG_INT);
+        int start = known ? st.getInt(START) : now, left = known ? st.getInt(LEFT) : now - 20;
         boolean active = PowerActiveCondition.isActive(container, id, EntityCtx.of(entity, entity.level()));
         if (!active) {
-            if (left == -1) impl.setAuxInts(id, new int[]{start, now});
+            if (left == -1) stamp(impl, id, start, now);
             return;
         }
         if (left != -1) {
             // Back in the condition: resume the spell after a short gap, start a new one after a long one.
             start = now - left >= 20 ? now : start + (now - left);
-            impl.setAuxInts(id, new int[]{start, -1});
+            stamp(impl, id, start, -1);
         }
         int in = now - start;
         int onset = cfg.onsetDelay().orElse(cfg.interval());
@@ -87,6 +90,15 @@ public final class DamageOverTimePower extends PowerType<DamageOverTimePower.Con
                 .getHolder(ResourceKey.create(Registries.DAMAGE_TYPE, cfg.damageType()));
             entity.hurt(holder.isPresent() ? new DamageSource(holder.get()) : entity.damageSources().generic(), amount);
         }
+    }
+
+    private static final String START = "start", LEFT = "left";
+
+    private static void stamp(PowerContainerImpl impl, ResourceLocation id, int start, int left) {
+        CompoundTag t = new CompoundTag();
+        t.putInt(START, start);
+        t.putInt(LEFT, left);
+        impl.setAuxNbt(id, t);
     }
 
     @Override

@@ -9,6 +9,11 @@ base { archivesName = 'aea' }
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
+configurations {
+    localRuntime
+    runtimeClasspath.extendsFrom localRuntime
+}
+
 neoForge {
     version = project.neo_version
     parchment {
@@ -38,15 +43,27 @@ repositories {
 }
 
 dependencies {
-    // Put Overgrown's jars in libs/ (apoli-1.124.0.jar, origins-1.49.0.jar).
-    implementation files('libs/apoli-1.124.0.jar')
+    // Put Overgrown's jars in libs/ (apoli-1.150.1.jar, origins-1.55.0.jar).
+    implementation files('libs/apoli-1.150.1.jar')
     // Origins is optional at runtime and AEA never imports it; compile against it only.
-    compileOnly files('libs/origins-1.49.0.jar')
+    compileOnly files('libs/origins-1.55.0.jar')
     // Optional: AEA only touches these when the mod is installed.
     compileOnly 'maven.modrinth:SzzJttH8:tJiZL0He'                   // TaCZ 1.2.0-hotfix
     compileOnly 'maven.modrinth:spell-engine:1.10.9+1.21.1-neoforge'
     compileOnly 'maven.modrinth:spell-power:1.6.0+1.21.1-neoforge'
     compileOnly 'maven.modrinth:appleskin:3.0.9+mc1.21'
+    compileOnly 'maven.modrinth:jade:15.11.0+neoforge'
+    compileOnly 'maven.modrinth:sophisticated-backpacks:vhkbiwCN'
+    compileOnly 'maven.modrinth:sophisticated-core:SK3rLYCp'
+    compileOnly 'maven.modrinth:mmmmmmmmmmmm:DldwQTMc'
+    compileOnly 'maven.modrinth:moonlight:fSVEZt2u'
+    if (project.hasProperty('aeaTestMods')) {
+        localRuntime 'maven.modrinth:jade:15.11.0+neoforge'
+        localRuntime 'maven.modrinth:sophisticated-backpacks:vhkbiwCN'
+        localRuntime 'maven.modrinth:sophisticated-core:SK3rLYCp'
+        localRuntime 'maven.modrinth:mmmmmmmmmmmm:DldwQTMc'
+        localRuntime 'maven.modrinth:moonlight:fSVEZt2u'
+    }
 }
 
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

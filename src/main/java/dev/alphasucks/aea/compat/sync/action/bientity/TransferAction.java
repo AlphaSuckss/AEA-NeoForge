@@ -87,9 +87,17 @@ public final class TransferAction implements ActionType<BiEntityCtx, TransferAct
         if (sel == null) return false;
         List<ResourceLocation> pkg = StolenPowers.powersFor(actor, sel);
         if (pkg.isEmpty()) return false;
+        boolean gave = false;
         for (ResourceLocation p : pkg) {
+            // Only what the actor still holds: a power revoked or lost since the steal isn't theirs to give.
+            if (a.sourcesOf(p).isEmpty()) continue;
             if (cfg.strip) a.removePower(p, cfg.transferSource);
             t.addPower(p, sel);
+            gave = true;
+        }
+        if (!gave) {
+            StolenPowers.deregister(actor.getUUID(), sel);
+            return false;
         }
         if (cfg.strip) StolenPowers.deregister(actor.getUUID(), sel);
         return true;

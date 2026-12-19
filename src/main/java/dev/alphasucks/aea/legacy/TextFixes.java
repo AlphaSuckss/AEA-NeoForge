@@ -46,7 +46,10 @@ public final class TextFixes {
             while (m.find()) {
                 String color = m.group(3).toLowerCase(Locale.ROOT);
                 String fixed = fixColor(color);
-                if (fixed != null && fixed.equals(m.group(3))) {
+                if (DYES.contains(color) && !inTextComponent(s, m.start(), m.end())) {
+                    // A dye colour (banner patterns, loot functions): valid there, so leave it.
+                    m.appendReplacement(out, Matcher.quoteReplacement(m.group()));
+                } else if (fixed != null && fixed.equals(m.group(3))) {
                     m.appendReplacement(out, Matcher.quoteReplacement(m.group()));
                 } else if (fixed != null) {
                     String q = m.group(2);
@@ -63,6 +66,17 @@ public final class TextFixes {
             s = STRING_BOOL.matcher(s).replaceAll("$1\"$2$1\"$3$4");
         }
         return s;
+    }
+
+    /** Dye colour names that aren't text colours. */
+    private static final Set<String> DYES = Set.of("orange", "magenta", "light_blue", "lime", "pink", "light_gray", "cyan", "purple", "brown");
+    private static final Pattern TEXT_KEY = Pattern.compile("\"(text|translate|score|selector|keybind|nbt|extra)\\\\*\"");
+
+    /** Whether the object around a {@code "color"} entry is a text component (it has a text key beside the colour). */
+    private static boolean inTextComponent(String s, int start, int end) {
+        int open = s.lastIndexOf('{', start), close = s.indexOf('}', end);
+        int from = open < 0 ? Math.max(0, start - 200) : open, to = close < 0 ? Math.min(s.length(), end + 200) : close;
+        return TEXT_KEY.matcher(s).region(from, Math.max(from, to)).find();
     }
 
     /** 1.20.1 silently ignored unknown colours; 1.21.1 rejects the component. */

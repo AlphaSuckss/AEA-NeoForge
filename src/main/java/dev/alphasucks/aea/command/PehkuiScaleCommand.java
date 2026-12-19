@@ -42,6 +42,14 @@ public final class PehkuiScaleCommand {
     private static final int DEFAULT_DELAY = 20;
     private static final Map<UUID, Map<ResourceLocation, Integer>> DELAYS = new ConcurrentHashMap<>();
     private static final Map<UUID, Map<ResourceLocation, ScaleEasing>> EASINGS = new ConcurrentHashMap<>();
+
+    static {
+        // Settings are kept for the running server; the next world starts with none.
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent.class, e -> {
+            DELAYS.clear();
+            EASINGS.clear();
+        });
+    }
     private static final ResourceLocation BASE = ResourceLocation.fromNamespaceAndPath("pehkui", "base");
 
     /** Pehkui types Overgrown's scale system has no equivalent for, mapped onto vanilla attributes. */

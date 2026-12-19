@@ -5,7 +5,6 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import com.mojang.serialization.JsonOps;
-import dev.alphasucks.aea.gui.GuiPlaceholders;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
@@ -28,6 +27,12 @@ public final class ApoliJsonUpgrader {
     private static final Set<String> SPACES = Set.of("world", "local", "local_horizontal", "local_horizontal_normalized",
         "velocity", "velocity_normalized", "velocity_horizontal", "velocity_horizontal_normalized");
     private static final Set<String> COMMAND_FIELDS = Set.of("command", "command_at_hit", "command_along_ray");
+    /**
+     * Flags Origins 1.10.2 / Apoli 2.9 read with Gson's getAsBoolean, which took any non-boolean as false unless it spelled "true"
+     * (packs wrote {@code "replace": 0}). Overgrown only reads real booleans.
+     */
+    private static final Set<String> BOOLEAN_FIELDS = Set.of("replace", "auto_choose", "allow_random", "allow_random_unchoosable", "hidden",
+        "unchoosable", "inverted", "active_by_default", "retain_state", "enabled");
     private static final Set<String> ENTITY_NBT_HINTS = Set.of("SelectedItem", "Inventory", "Item", "HandItems",
         "ArmorItems", "ActiveEffects", "Attributes", "EnderItems", "cardinal_components");
 
@@ -58,15 +63,17 @@ public final class ApoliJsonUpgrader {
     private static void fixObject(JsonObject o, int dv) {
         String type = type(o);
 
+        for (String f : BOOLEAN_FIELDS) {
+            if (o.get(f) instanceof JsonPrimitive v && !v.isBoolean()) o.addProperty(f, Boolean.parseBoolean(v.getAsString()));
+        }
+
         // Commands embedded in actions/conditions.
         for (String f : COMMAND_FIELDS) {
             if (o.has(f) && o.get(f).isJsonPrimitive() && o.get(f).getAsJsonPrimitive().isString()) {
                 String cmd = o.get(f).getAsString();
                 String up = CommandUpgrader.upgrade(ApoliCommandUpgrader.upgrade(cmd.strip()), dv);
                 if (!up.equals(cmd)) o.addProperty(f, up);
-                // aea:gui_command fills {value}/{player}/{slider:id} at run time: validate it with sample values.
-                Diagnostics.command(GuiPlaceholders.has(up)
-                    ? GuiPlaceholders.apply(up, t -> t.equals("player") ? "Steve" : "0") : up);
+                Diagnostics.command(up);
             }
         }
 

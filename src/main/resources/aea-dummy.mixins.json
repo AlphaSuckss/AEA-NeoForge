@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.alphasucks.aea.dummy.mixin",
+  "plugin": "dev.alphasucks.aea.dummy.DummyMixinPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "MatchAccessor",
+    "ModifyDamageSharesMixin",
+    "TargetDummyEntityMixin"
+  ],
+  "client": [
+    "DamageNumberMessageMixin",
+    "DamageNumberParticleMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

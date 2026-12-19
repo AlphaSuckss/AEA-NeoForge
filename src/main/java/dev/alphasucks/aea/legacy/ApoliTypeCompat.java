@@ -65,6 +65,8 @@ final class ApoliTypeCompat {
             }
             case "distance_from_coordinates" -> o.addProperty("type", "aea:legacy_distance_from_coordinates");
             case "distance_from_spawn" -> o.addProperty("type", "aea:legacy_distance_from_spawn");
+            // Apoli 2.9 exhausted the hunger bar directly; Overgrown lets modify_exhaustion change it.
+            case "exhaust" -> o.addProperty("type", "aea:legacy_exhaust");
             // Apoli 2.9 defaults that Overgrown changed.
             case "particle" -> {
                 if (o.has("particle")) {

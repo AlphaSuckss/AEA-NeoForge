@@ -1,17 +1,13 @@
 package dev.alphasucks.aea;
 
 import com.mojang.logging.LogUtils;
-import dev.alphasucks.aea.assets.PackAssets;
 import dev.alphasucks.aea.client.AEAClient;
-import dev.alphasucks.aea.gamerule.DataGameRules;
 import dev.alphasucks.aea.command.AEACommands;
 import dev.alphasucks.aea.compat.AEAHooks;
 import dev.alphasucks.aea.compat.AEALoot;
 import dev.alphasucks.aea.compat.AEATypes;
 import dev.alphasucks.aea.content.TemporaryCobwebBlock;
-import dev.alphasucks.aea.gui.AeaGui;
 import dev.alphasucks.aea.hitbox.HitboxParts;
-import dev.alphasucks.aea.textures.PackTextures;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -66,13 +62,14 @@ public final class AEA {
         AEALoot.register(modBus);
         NeoForge.EVENT_BUS.register(new AEAHooks());
         NeoForge.EVENT_BUS.register(new AEACommands());
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.AddReloadListenerEvent.class, e -> dev.alphasucks.aea.legacy.Diagnostics.clear());
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.AddReloadListenerEvent.class, e -> e.addListener(new dev.alphasucks.aea.recipe.CrafterBlocklist()));
         modBus.addListener(RegisterEvent.class, AEA::onRegister);
-        AeaGui.register(modBus);
         HitboxParts.register(modBus);
-        PackTextures.register(modBus);
-        PackAssets.register(modBus);
-        DataGameRules.register(modBus);
+        dev.alphasucks.aea.legacy.GameRuleMigration.register();
         dev.alphasucks.aea.mindcontrol.MindControl.register(modBus);
+        dev.alphasucks.aea.dummy.DummyPowers.register();
+        dev.alphasucks.aea.dummy.DummyPowers.registerPayloads(modBus);
         if (FMLEnvironment.dist.isClient()) {
             AEAClient.init(modBus);
         }

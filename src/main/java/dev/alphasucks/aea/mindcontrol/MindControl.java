@@ -156,6 +156,20 @@ public final class MindControl {
         ControlInput input = ControlInput.NONE;
         int ticks, struggle;
         boolean ended;
+        /** Clicks a controlled mob has made this server tick, so a flood of input packets can't multiply them. */
+        long pressTick = Long.MIN_VALUE;
+        int presses;
+
+        /** How many of {@code wanted} clicks may still happen this tick (a player clicks a few times a tick at most). */
+        int allow(int wanted, long now) {
+            if (pressTick != now) {
+                pressTick = now;
+                presses = 0;
+            }
+            int n = Math.max(0, Math.min(wanted, 4 - presses));
+            presses += n;
+            return n;
+        }
 
         Session(ServerPlayer controller, LivingEntity victim, Cfg cfg, Return back) {
             this.controller = controller;
@@ -390,8 +404,9 @@ public final class MindControl {
         if (s.victim instanceof ServerPlayer victim) {
             send(victim, new MindControlNetwork.RelayPayload(input));
         } else if (s.victim instanceof Mob mob && mob.isAlive()) {
-            for (int i = 0; i < input.attacks(); i++) mobAttack(mob, s);
-            for (int i = 0; i < input.uses(); i++) mobUse(mob);
+            long now = mob.level().getGameTime();
+            for (int i = s.allow(input.attacks(), now); i > 0; i--) mobAttack(mob, s);
+            for (int i = s.allow(input.uses(), now); i > 0; i--) mobUse(mob);
         }
     }
 
@@ -640,7 +655,8 @@ public final class MindControl {
     }
 
     private static void clientHandle(net.minecraft.network.protocol.common.custom.CustomPacketPayload p, IPayloadContext ctx) {
-        if (FMLEnvironment.dist.isClient()) ctx.enqueueWork(() -> dev.alphasucks.aea.mindcontrol.client.MindControlClient.receive(p));
+        if (!FMLEnvironment.dist.isClient()) return;
+        ctx.enqueueWork(() -> dev.alphasucks.aea.mindcontrol.client.MindControlClient.receive(p));
     }
 
     // ---- input from code ----

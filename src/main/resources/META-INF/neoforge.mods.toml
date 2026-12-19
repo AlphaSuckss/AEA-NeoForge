@@ -4,7 +4,7 @@ license="MIT"
 
 [[mods]]
 modId="aea"
-version="1.6.0"
+version="1.8.0"
 displayName="AEA"
 logoFile="aea_logo.png"
 authors="AlphaSucks"
@@ -13,17 +13,11 @@ credits="Overgrown (Apoli, Origins, Sync), apace100 (original Origins/Apoli)"
 description='''
 AEA for Overgrown's Origins — Alpha's Everything Addon.
 Runs Origins 1.10.2 / Apoli 2.9.2 data packs (Minecraft 1.20.1) and the Sync 1.11.8 power types on Overgrown's Apoli + Origins for NeoForge 1.21.1.
-Includes AEA's own types (aea:gui, aea:mob_ai, aea:mob_pathing, aea:velocity_immunity).
+Includes AEA's own types (aea:hitbox_part, aea:mind_control, aea:perceive_as, aea:modify_durability_loss).
 '''
 
 [[mixins]]
 config="aea.mixins.json"
-
-[[mixins]]
-config="aea-mobai.mixins.json"
-
-[[mixins]]
-config="aea-gui.mixins.json"
 
 [[mixins]]
 config="aea-hitbox.mixins.json"
@@ -38,7 +32,10 @@ config="aea-origins.mixins.json"
 config="aea-mindcontrol.mixins.json"
 
 [[mixins]]
-config="aea-spell_engine.mixins.json"
+config="aea-dummy.mixins.json"
+
+[[mixins]]
+config="aea-backpacks.mixins.json"
 
 [[dependencies.aea]]
     modId="neoforge"
@@ -57,7 +54,7 @@ config="aea-spell_engine.mixins.json"
 [[dependencies.aea]]
     modId="apoli"
     type="required"
-    versionRange="[1.124.0,)"
+    versionRange="[1.150.1,)"
     ordering="AFTER"
     side="BOTH"
 
@@ -84,6 +81,27 @@ config="aea-spell_engine.mixins.json"
 
 [[dependencies.aea]]
     modId="appleskin"
+    type="optional"
+    versionRange="*"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.aea]]
+    modId="jade"
+    type="optional"
+    versionRange="*"
+    ordering="AFTER"
+    side="CLIENT"
+
+[[dependencies.aea]]
+    modId="sophisticatedbackpacks"
+    type="optional"
+    versionRange="*"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.aea]]
+    modId="dummmmmmy"
     type="optional"
     versionRange="*"
     ordering="AFTER"

@@ -29,6 +29,13 @@ public final class StolenPowers {
     private static final Map<UUID, Integer> SELECTED = new ConcurrentHashMap<>();
     private static final Map<UUID, Boolean> STEALING = new ConcurrentHashMap<>();
 
+    /** Steals are kept for the running server only; another world (same player UUID) starts with none. */
+    public static void clear() {
+        PACKAGES.clear();
+        SELECTED.clear();
+        STEALING.clear();
+    }
+
     public static List<ResourceLocation> topLevel(List<ResourceLocation> powers) {
         List<ResourceLocation> out = new ArrayList<>();
         for (ResourceLocation p : powers) if (!ApoliPowers.isSubPower(p)) out.add(p);

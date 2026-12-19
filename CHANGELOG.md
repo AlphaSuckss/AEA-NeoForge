@@ -2,6 +2,74 @@
 
 Every change to AEA for NeoForge 1.21.1, newest first.
 
+## 1.8.0
+
+### Before you update
+- Needs Overgrown's Apoli 1.150.1 or newer.
+- Data pack textures and assets are switched on and off in Apoli's `config/apoli-pack-assets.json` now. AEA's `data_pack_textures` and `data_pack_assets` settings in `aea-common.toml` are gone.
+
+### Added
+- `aea:perceive_as` (also `aea:modify_entity_render`): the holder sees the entities that pass `entity_condition` and `bientity_condition` (holder as actor, the entity as target) as `entity_type`, with optional `nbt` on it. Leave `entity_type` out to keep their own look and only change `nbt`, `scale` or `name`. With `sounds` the holder also hears them as what they look like. Everyone else sees them as they are, and their hitboxes stay the same. The stand-in follows the real entity's position, rotation, pose and animations, and keeps its custom name unless `name` is set.
+- `aea:modify_durability_loss`: changes or cancels the durability an item loses while the holder uses or wears it. `modifier`/`modifiers` change the loss, and a leftover fraction is the chance of one more point. `item_condition` picks the items, `before_unbreaking` applies it before Unbreaking instead of after, `only_when_breaking` limits it to losses that would break the item, and `min_durability` is durability the item always keeps. `entity_action` and `item_action` run when the loss changed.
+- `aea:blocked_by_shield` damage condition: passes when a shield blocked the hit, or compares the damage it blocked with `comparison` and `compare_to`. Works in `action_on_hit` and `action_when_hit`.
+- Crafter blocklist: recipes listed in `data/<namespace>/aea/crafter_blocklist/*.json` can't be made by Crafter blocks. Players can still craft them. `*` in an id stands for any text.
+- Weather variables for number expressions: `weather_now`, `weather_next` (0 clear, 1 rain, 2 thunderstorm), `weather_time_left`, `weather_clear_time`, `weather_rain_time` and `weather_thunder_time`, in ticks. They are read on the server and are 0 on clients.
+- `aea:transfer_items`: moves items within an entity (entity action), or between two entities (bi-entity action, with `mode`: `give` or `steal`). `from` and `to` take `inventory`, `hotbar`, `equipment`, `ender_chest`, `drop`, a slot such as `weapon.mainhand`, `{"power": id}`, `{"backpack": ...}` or a list of these. `item_condition`, `amount`, `stacks` and `order` (`first`, `last`, `random`) pick what moves, `swap` trades places, and `overflow` keeps or drops what doesn't fit. `item_action` runs on what moves, and `success_action` or `fail_action` after.
+- `aea:summon_minion`: Apoli's `summon_minion` with a `name`. The name shows in Jade, chat and death messages; `name_visible` also puts a name tag over the minion.
+- Sophisticated Backpacks compatibility, active only when the mod is installed:
+  - `aea:backpack`: a power that gives a backpack which isn't an item, with `tier`, `main_color`, `accent_color`, starting `upgrades`, `lock_upgrades` and `visible`. Its contents are kept when the power is lost and come back with it.
+  - `aea:open_backpack`: opens the player's own backpack (entity action) or the target's (bi-entity action, with `max_distance`). `read_only` stops anything from being moved.
+  - `aea:action_on_backpack`: runs `open_action`, `close_action` and `item_action` when the holder opens or closes a backpack.
+  - `aea:prevent_backpack`: stops the holder opening or wearing backpacks, with an optional `message`.
+  - `aea:modify_backpack_upgrade`: disables upgrades or changes the magnet's reach with `radius_modifier`.
+  - Conditions: item `aea:backpack` (`tier`, `upgrade`, `contains`, how full it is) and entity `aea:has_backpack`.
+  - `aea:inventory` and `aea:inventory_action`: Apoli's, with `backpack` as an inventory type.
+  - Number expression variables `backpack_fill` (0 to 1) and `backpack_count`.
+- Jade compatibility, active only when Jade is installed:
+  - `aea:modify_jade_tooltip` (also `sync:modify_jade_tooltip`): changes the tooltip others see when they look at the holder.
+  - `aea:modify_jade_view`: changes the tooltips the holder sees, on entities, blocks and fluids (`targets`).
+  - Both can hide the tooltip, health, armor, potion effects or mod name, set `display_name` and `icon`, and add `lines`. The highest `priority` applies.
+- Target dummy (MmmMmmMmmMmm) compatibility, active only when the mod is installed: the gamerule `aeaDummyPowers` names the power behind each damage number (1), adds what each damage power added (2), and sends a summary of the fight in chat (3). `aeaDummyOwnPowers` only names the attacker's own powers.
+
+### Changed
+- `aea:mob_ai` and `aea:mob_pathing` are Apoli's now. Old packs keep working, goals written as `aea:...` included, and players driven by `mob_ai` get Apoli's smoother movement and new goals. `mob_ai` still pauses while its mob or player is mind controlled.
+- These are Apoli's now, and AEA uses Apoli's: data pack textures, data pack assets, data pack gamerules, `see_invisible`, `milk_immunity`, `prevent_spawn_point`, `velocity_immunity`, `sync:velocity`, `sync:mobs_ignore`, the Spell Engine types and the TaCZ gun conditions, `refill_ammo` and `action_on_gun_*` powers. Their `aea:` ids keep working.
+- `aea:grant_spell` is `apoli:spells`, `aea:knows_spell` is `apoli:has_spell`, `aea:spell_damage` is `apoli:spell`, `aea:aiming_gun` is `apoli:aiming` and `aea:action_on_bullet_hit_block` is `apoli:action_on_gun_block_hit`. Old packs are read as before.
+- `apugli:mobs_ignore` uses Apoli's `mobs_ignore`, with Apugli's order kept (the mob is the actor of `bientity_condition`). A provoked mob now calms down again once it forgets who hit it.
+- Data pack gamerule values a world saved through AEA are moved to Apoli's save the first time the world loads.
+- `aea:modify_gun` and `aea:prevent_gun_use` stay in AEA: Apoli has no `damage`, `fire_rate`, `recoil` or `headshot_multiplier` on `modify_gun`, and splits `prevent_gun_use` into four powers.
+
+### Fixed
+- `aea:hitbox_part` boxes stay in sync after the holder leaves the End or respawns. They could be missing for other players, or stay behind after the power was gone.
+
+## 1.7.0
+
+### Added
+- `aea:mob_ai` works on players. While it is active its goals take the player over, the way mind control does: walking, looking, jumping, sprinting, swimming and attacking. Chat and commands stay the player's. Melee hits are the player's own, with the held item and their reach. `attack_damage` sets the player's attack damage, goal conditions and actions run on the player, and `aea:mob_pathing` changes the player's routes. `remove` does nothing on players, and a mind control session on the same player wins while it lasts.
+- Identity's and Walkers' shape commands for older packs, when neither mod is installed: `walkers switchShape <players> <entity> [nbt]`, `walkers switchShape <players> normal`, `identity equip <players> <entity> [nbt]` and `identity unequip <players>`. The player is disguised as the shape, takes its hitbox and eye height, and can fly as shapes in `#aea:flying_shapes` (bats, bees, parrots, phantoms and other flyers; packs can add to it). The shape stays through relogs and deaths.
+
+### Fixed
+- Older packs: `exhaust` drains hunger again when a `modify_exhaustion` power stops ordinary exhaustion. Apoli 2.9 took hunger straight off the bar; Overgrown's version went through `modify_exhaustion` and was cancelled.
+- Older packs: flags written as `0` or `1` (`"replace": 0` in an origin layer) are read the way Origins 1.10.2 read them, so the file loads instead of being skipped.
+- Older packs: dust particles bigger than 4 in commands are capped at 4, as 1.20.4 and older did, instead of the command failing.
+- Older `damage_over_time` powers with `protection_enchantment` keep working on newer Overgrown Apoli versions, which drop the storage they used.
+- Mind control: leaving a world while controlled no longer leaves the next world's controls taken over.
+- Mind control: a controller can't flood the server with input; clicks are capped per tick.
+- `aea:mob_ai` pauses while its mob is mind controlled, and `attack_damage` holds when the mob or player swaps weapons.
+- Stolen powers, `/scale` values and deferred mob AI changes are cleared when the server stops, so they don't carry into the next singleplayer world.
+- Stealing a power the thief lost in the meantime no longer gives it.
+- Older packs: dye colours (`orange`, `lime`, `cyan` and the rest) in banner patterns and loot functions are left alone; only text colours are fixed.
+- Hit box parts of entities that left view are forgotten on the client instead of piling up.
+
+### Changed
+- Needs Overgrown's Apoli 1.139.0 or newer.
+- Less work per tick: follow and flee goals look for targets less often, hit box syncing skips players that track nothing, and shape flight is checked every 5 ticks.
+
+### Removed
+These are in Overgrown's Apoli 1.139.0, so AEA uses Apoli's now.
+- `aea:redstone_pulse`. The `aea:` id still works and falls back to Apoli's, and `/aea redstone pulse` stays and runs Apoli's.
+- The GUI (`aea:gui` and its actions and conditions). Apoli's GUI has its own format, so packs using `aea:gui` need rewriting for it.
+
 ## 1.6.0
 
 ### Added

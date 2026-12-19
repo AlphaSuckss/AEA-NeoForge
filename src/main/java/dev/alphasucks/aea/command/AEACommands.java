@@ -4,6 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import dev.alphasucks.aea.AEA;
+import dev.alphasucks.aea.compat.legacy.LegacyShapes;
 import dev.alphasucks.aea.legacy.CommandUpgrader;
 import dev.alphasucks.aea.legacy.Diagnostics;
 import dev.alphasucks.aea.legacy.TextFixes;
@@ -18,7 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntSupplier;
 
-/** {@code /aea validate}, {@code /aea upgrade}, and AEA's {@code /scale} when Pehkui isn't installed. */
+/** {@code /aea validate}, {@code /aea upgrade}, and AEA's {@code /scale}, {@code /walkers} and {@code /identity} when those mods aren't installed. */
 public final class AEACommands {
 
     @SubscribeEvent
@@ -28,6 +29,8 @@ public final class AEACommands {
             PehkuiScaleCommand.register(d);
             AEA.LOGGER.info("[AEA] Pehkui is not installed: /scale is provided by AEA on top of Apoli's scale system.");
         }
+        boolean walkers = !ModList.get().isLoaded("walkers"), identity = !ModList.get().isLoaded("identity");
+        if (walkers || identity) LegacyShapes.register(d, walkers, identity);
         d.register(Commands.literal("aea").requires(s -> s.hasPermission(2))
             .then(Commands.literal("validate").executes(c -> validate(c.getSource()))
                 .then(Commands.literal("fields").executes(c -> guard(() -> FieldAudit.run(c.getSource())))))
@@ -39,10 +42,9 @@ public final class AEACommands {
                     AEA.LOGGER.info("[AEA] upgrade: {} => {}", in, out);
                     return 1;
                 })))
-            .then(dev.alphasucks.aea.redstone.RedstonePulseTypes.command())
+            .then(RedstonePulseCommand.command())
         );
     }
-
 
     static int guard(IntSupplier body) {
         try {

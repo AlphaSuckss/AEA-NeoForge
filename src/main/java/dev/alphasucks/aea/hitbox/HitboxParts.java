@@ -1,5 +1,6 @@
 package dev.alphasucks.aea.hitbox;
 
+import com.google.common.collect.MapMaker;
 import dev.alphasucks.aea.hitbox.client.ClientHitboxParts;
 import dev.alphasucks.aea.hitbox.mixin.ServerLevelPartsAccessor;
 import dev.alphasucks.aea.hitbox.power.HitboxPartPower;
@@ -21,7 +22,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.Set;
-import java.util.WeakHashMap;
 
 /** The {@code aea:hitbox_part} boxes of one living entity, and the server hooks that keep them in step with its powers. */
 public final class HitboxParts {
@@ -30,8 +30,11 @@ public final class HitboxParts {
         HitboxParts aea$hitboxParts();
     }
 
-    /** Entities that have at least one box. Entries leave when the entity is removed or its last box goes. */
-    private static final Set<LivingEntity> TRACKED = Collections.newSetFromMap(new WeakHashMap<>());
+    /**
+     * Entities that have at least one box. Entries leave when the entity is removed or its last box goes. Compared by
+     * identity (weakKeys does that): a respawned player has the old one's id, and entities with the same id are equal.
+     */
+    private static final Set<LivingEntity> TRACKED = Collections.newSetFromMap(new MapMaker().weakKeys().makeMap());
 
     private final ArrayList<ResourceLocation> powers = new ArrayList<>(2);
     private final ArrayList<HitboxPart> parts = new ArrayList<>(2);
@@ -119,6 +122,8 @@ public final class HitboxParts {
 
     private static void onStartTracking(PlayerEvent.StartTracking event) {
         if (!(event.getTarget() instanceof LivingEntity target) || !(event.getEntity() instanceof ServerPlayer player)) return;
+        // Only entities with parts are tracked; don't make state for every entity a player sees.
+        if (TRACKED.isEmpty() || !TRACKED.contains(target)) return;
         HitboxParts state = of(target);
         if (!state.parts.isEmpty()) PacketDistributor.sendToPlayer(player, state.payload(target));
     }

@@ -19,13 +19,13 @@ import dev.alphasucks.aea.compat.sync.condition.entity.AttachedToRopeCondition;
 import dev.alphasucks.aea.compat.sync.condition.entity.HasAspectCondition;
 import dev.alphasucks.aea.compat.sync.condition.entity.InPoseCondition;
 import dev.alphasucks.aea.compat.sync.condition.entity.IsSelectedStolenPowerCondition;
-import dev.alphasucks.aea.compat.sync.condition.entity.VelocityCondition;
+
 import dev.alphasucks.aea.compat.sync.condition.item.OnCooldownCondition;
 import dev.alphasucks.aea.compat.sync.power.ActionOnSendingMessagePower;
 import dev.alphasucks.aea.compat.sync.power.BodyPartDamageModifierPower;
 import dev.alphasucks.aea.compat.sync.power.EntityTextureOverlayPower;
 import dev.alphasucks.aea.compat.sync.power.FlipModelPower;
-import dev.alphasucks.aea.compat.sync.power.MobsIgnorePower;
+
 import dev.alphasucks.aea.compat.sync.power.ModifyEnchantmentDamagePower;
 import dev.alphasucks.aea.compat.sync.power.PreventCreativeFlightPower;
 import dev.alphasucks.aea.compat.sync.power.PreventSprintingParticlesPower;
@@ -42,9 +42,9 @@ public final class SyncTypes {
     private SyncTypes() {}
 
     public static void register() {
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent.class, e -> StolenPowers.clear());
         // Powers
-        Reg.power("sync:mobs_ignore", new MobsIgnorePower());
-        MobsIgnorePower.register();
+
         Reg.power("sync:flip_model", new FlipModelPower());
         Reg.power("sync:entity_texture_overlay", new EntityTextureOverlayPower());
         Reg.power("sync:prevent_creative_flight", new PreventCreativeFlightPower());
@@ -54,7 +54,6 @@ public final class SyncTypes {
         Reg.power("sync:body_part_damage_modifier", new BodyPartDamageModifierPower());
         Reg.power("sync:action_on_sending_message", new ActionOnSendingMessagePower());
         Reg.power("sync:set_entity_aspects", new InertPower());
-        Reg.power("sync:modify_jade_tooltip", new InertPower());
         Reg.powerAlias("sync:custom_projectile", "apoli:fire_projectile");
 
         // Entity actions
@@ -76,7 +75,7 @@ public final class SyncTypes {
         Reg.action(ActionTypes.BI_ENTITY, "sync:transfer", new TransferAction());
 
         // Entity conditions
-        Reg.condition(ConditionTypes.ENTITY, "sync:velocity", new VelocityCondition());
+
         Reg.condition(ConditionTypes.ENTITY, "sync:in_pose", new InPoseCondition());
         Reg.condition(ConditionTypes.ENTITY, "sync:attached_to_rope", new AttachedToRopeCondition());
         Reg.condition(ConditionTypes.ENTITY, "sync:has_aspect", new HasAspectCondition());

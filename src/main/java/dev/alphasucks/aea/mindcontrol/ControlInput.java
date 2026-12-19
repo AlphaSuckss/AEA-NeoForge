@@ -50,7 +50,11 @@ public record ControlInput(int flags, float yRot, float xRot, int attacks, int u
         int a = buf.readByte(), u = buf.readByte(), d = buf.readByte(), s = buf.readByte(), h = buf.readByte(), sc = buf.readByte();
         if (!Float.isFinite(y)) y = 0;
         if (!Float.isFinite(x)) x = 0;
-        return new ControlInput(flags, y, Math.max(-90, Math.min(90, x)), Math.max(0, a), Math.max(0, u), Math.max(0, d),
-            Math.max(0, s), h >= 0 && h < 9 ? h : -1, sc);
+        return new ControlInput(flags, y, Math.max(-90, Math.min(90, x)), clamp(a), clamp(u), clamp(d), clamp(s),
+            h >= 0 && h < 9 ? h : -1, Math.max(-20, Math.min(20, sc)));
+    }
+
+    private static int clamp(int presses) {
+        return Math.max(0, Math.min(20, presses));
     }
 }

@@ -5,7 +5,9 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "MobMindControlMixin",
-    "CombatTrackerMindControlMixin"
+    "CombatTrackerMindControlMixin",
+    "MobAiPowerMixin",
+    "PlayerAiMixin"
   ],
   "client": [
     "client.KeyMappingAccessor",

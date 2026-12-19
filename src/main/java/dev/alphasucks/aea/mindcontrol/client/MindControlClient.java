@@ -17,6 +17,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
@@ -53,6 +54,16 @@ public final class MindControlClient {
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Pre.class, e -> preTick());
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> postTick());
         NeoForge.EVENT_BUS.addListener(ViewportEvent.ComputeCameraAngles.class, MindControlClient::cameraAngles);
+        // The server's "let go" can't reach a connection that is already closing: drop any session with it.
+        NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> reset());
+    }
+
+    private static void reset() {
+        if (role != MindControlNetwork.ROLE_NONE) receive(MindControlNetwork.StatePayload.NONE);
+        relay = ControlInput.NONE;
+        attacks = uses = drops = swaps = relayScroll = scroll = struggle = 0;
+        hotbar = -1;
+        dropAll = false;
     }
 
     public static boolean controlling() {

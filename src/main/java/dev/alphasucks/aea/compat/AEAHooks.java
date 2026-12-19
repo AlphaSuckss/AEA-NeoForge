@@ -2,7 +2,6 @@ package dev.alphasucks.aea.compat;
 
 import dev.alphasucks.aea.compat.sync.power.ActionOnSendingMessagePower;
 import dev.alphasucks.aea.compat.sync.power.BodyPartDamageModifierPower;
-import dev.alphasucks.aea.compat.sync.power.MobsIgnorePower;
 import dev.alphasucks.aea.compat.sync.power.ModifyEnchantmentDamagePower;
 import dev.alphasucks.aea.compat.sync.power.PreventCreativeFlightPower;
 import dev.overgrown.apoli.condition.context.BiEntityCtx;
@@ -22,10 +21,8 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.ServerChatEvent;
-import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -34,19 +31,11 @@ import java.util.Optional;
 /** Server-side event hooks for the ported Sync powers. */
 public final class AEAHooks {
 
-    @SubscribeEvent
-    public void onChangeTarget(LivingChangeTargetEvent event) {
-        LivingEntity target = event.getNewAboutToBeSetTarget();
-        if (target != null && MobsIgnorePower.shouldIgnore(event.getEntity(), target)) event.setCanceled(true);
-    }
-
     @SubscribeEvent(priority = EventPriority.LOW)
     public void onIncomingDamage(LivingIncomingDamageEvent event) {
         LivingEntity victim = event.getEntity();
         DamageSource source = event.getSource();
         Entity attacker = source.getEntity();
-
-        if (attacker != null && attacker != victim) MobsIgnorePower.provoke(attacker, victim);
 
         float amount = event.getAmount();
         float bonus = 0;
@@ -176,5 +165,4 @@ public final class AEAHooks {
         }
         if (!current.equals(original)) event.setMessage(Component.literal(current));
     }
-
 }

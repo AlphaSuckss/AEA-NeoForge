@@ -6,7 +6,6 @@ import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.MapCodec;
 import dev.alphasucks.aea.AEA;
-import dev.alphasucks.aea.gui.power.GuiPower;
 import dev.alphasucks.aea.legacy.Diagnostics;
 import dev.overgrown.apoli.action.ActionType;
 import dev.overgrown.apoli.action.ActionTypes;
@@ -31,6 +30,8 @@ import java.util.TreeMap;
 
 /** Reports fields in legacy power JSON that no codec for that type reads (they would be silently ignored). */
 final class FieldAudit {
+    private static final ResourceLocation GUI = ResourceLocation.fromNamespaceAndPath("apoli", "gui");
+
     private FieldAudit() {}
 
     private static final Set<String> POWER_COMMON = Set.of("type", "name", "description", "hidden", "condition", "loading_priority",
@@ -85,10 +86,10 @@ final class FieldAudit {
                 }
             }
         }
-        boolean guiPower = id != null && PowerTypeRegistry.resolveId(id).equals(GuiPower.ID);
+        boolean guiPower = id != null && PowerTypeRegistry.resolveId(id).equals(GUI);
         for (Map.Entry<String, JsonElement> c : o.entrySet()) {
             if (c.getKey().equals("badges")) continue;
-            // aea:gui elements carry their own "type" (aea:text, aea:slot, ...): audit what is inside them, not the element itself.
+            // apoli:gui elements carry their own "type" (apoli:text, apoli:slot, ...): audit what is inside them, not the element itself.
             if (guiPower && c.getKey().equals("elements") && c.getValue() instanceof JsonArray elements) {
                 for (JsonElement e : elements) {
                     if (e instanceof JsonObject eo) for (Map.Entry<String, JsonElement> f : eo.entrySet()) walk(f.getValue(), false, out);

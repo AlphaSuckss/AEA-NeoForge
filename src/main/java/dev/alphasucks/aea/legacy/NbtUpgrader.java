@@ -313,7 +313,11 @@ public final class NbtUpgrader {
             Dynamic<Tag> out = DataFixers.getDataFixer().update(References.PARTICLE,
                 new Dynamic<>(NbtOps.INSTANCE, StringTag.valueOf(legacy)), Math.min(fromVersion, 3700), currentVersion());
             Tag v = out.getValue();
-            if (v instanceof CompoundTag c) return c;
+            if (v instanceof CompoundTag c) {
+                // 1.20.4 and older clamped a dust size to 0.01..4; 1.21 rejects anything outside it.
+                if (c.contains("scale", Tag.TAG_ANY_NUMERIC)) c.putFloat("scale", Math.clamp(c.getFloat("scale"), 0.01f, 4f));
+                return c;
+            }
             if (v instanceof StringTag s) {
                 CompoundTag c = new CompoundTag();
                 c.putString("type", s.getAsString());

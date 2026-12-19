@@ -7,25 +7,27 @@
     "legacy.PathPackResourcesMixin",
     "legacy.FilePackResourcesMixin",
     "common.LivingEntityMixin",
-    "common.MonsterMixin",
     "common.EntityMixin",
     "common.PowderSnowBlockMixin",
     "common.BlockMixin",
     "common.PhantomSpawnerMixin",
-    "common.AddVelocityEntityMixin",
-    "common.AddVelocityBiEntityMixin",
-    "common.EntityFlagsAccessor",
-    "common.EntitySeeInvisibleMixin",
+    "common.TamedStaleTargetMixin",
     "compat.EffectImmunityPowerMixin",
     "compat.StatusEffectConditionMixin",
-    "common.SetSpawnCommandMixin",
-    "common.SignalGetterPulseMixin"
+    "common.SummonMinionNameMixin",
+    "common.ItemStackDurabilityMixin",
+    "common.LivingEntityDamageAccessor",
+    "common.CrafterBlockMixin"
   ],
   "client": [
     "client.LivingEntityRendererMixin",
     "client.PlayerRendererMixin",
     "client.CapeLayerMixin",
-    "client.LivingEntityRendererSeeInvisibleMixin"
+    "client.EntityRenderDispatcherPerceiveMixin",
+    "client.WalkAnimationStateAccessor",
+    "client.LivingEntitySoundsInvoker",
+    "client.MobSoundsInvoker",
+    "client.MobRendererMinionNameMixin"
   ],
   "injectors": {
     "defaultRequire": 1

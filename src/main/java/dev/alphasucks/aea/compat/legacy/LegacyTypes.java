@@ -2,6 +2,7 @@ package dev.alphasucks.aea.compat.legacy;
 
 import com.mojang.serialization.Dynamic;
 import dev.alphasucks.aea.compat.Reg;
+import dev.alphasucks.aea.compat.legacy.action.entity.LegacyExhaustAction;
 import dev.alphasucks.aea.compat.legacy.action.entity.SetResourceAction;
 import dev.alphasucks.aea.compat.legacy.action.item.LegacyMergeNbtAction;
 import dev.alphasucks.aea.compat.legacy.action.meta.SideMetaAction;
@@ -64,6 +65,7 @@ public final class LegacyTypes {
         Reg.condition(ConditionTypes.ENTITY, "apoli:distance_from_spawn", new EntityDistanceCondition("world_spawn"));
         Reg.condition(ConditionTypes.BLOCK, "apoli:distance_from_spawn", new BlockDistanceCondition("world_spawn"));
         Reg.power("aea:legacy_damage_over_time", new DamageOverTimePower());
+        Reg.action(ActionTypes.ENTITY, "aea:legacy_exhaust", new LegacyExhaustAction());
         Reg.conditionAlias(ConditionTypes.ENTITY, "aea:legacy_nbt", "apoli:nbt");
         Reg.conditionAlias(ConditionTypes.BLOCK, "aea:legacy_nbt", "apoli:nbt");
     }

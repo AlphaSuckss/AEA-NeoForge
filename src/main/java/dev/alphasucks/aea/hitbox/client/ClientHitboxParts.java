@@ -29,6 +29,9 @@ public final class ClientHitboxParts {
     private static final HitboxPart[] NONE = new HitboxPart[0];
     private static final Int2ObjectOpenHashMap<HitboxNetwork.Part[]> SPECS = new Int2ObjectOpenHashMap<>();
     private static final Int2ObjectOpenHashMap<HitboxPart[]> LIVE = new Int2ObjectOpenHashMap<>();
+    /** Ticks each spec has had no entity. The server sends it again when the entity comes back into view. */
+    private static final it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap MISSING = new it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap();
+    private static final int FORGET_AFTER = 200;
     private static ClientLevel level;
 
     public static void init() {
@@ -40,6 +43,7 @@ public final class ClientHitboxParts {
     public static void apply(HitboxNetwork.PartsPayload payload) {
         syncLevel();
         discard(payload.owner());
+        MISSING.remove(payload.owner());
         if (payload.parts().length == 0) SPECS.remove(payload.owner());
         else SPECS.put(payload.owner(), payload.parts());
     }
@@ -51,6 +55,7 @@ public final class ClientHitboxParts {
         level = current;
         SPECS.clear();
         LIVE.clear();
+        MISSING.clear();
     }
 
     private static void discard(int owner) {
@@ -63,13 +68,21 @@ public final class ClientHitboxParts {
     private static void tick(ClientTickEvent.Post event) {
         syncLevel();
         if (level == null || SPECS.isEmpty()) return;
-        for (Int2ObjectMap.Entry<HitboxNetwork.Part[]> entry : SPECS.int2ObjectEntrySet()) {
+        var it = SPECS.int2ObjectEntrySet().fastIterator();
+        while (it.hasNext()) {
+            Int2ObjectMap.Entry<HitboxNetwork.Part[]> entry = it.next();
             int owner = entry.getIntKey();
             HitboxPart[] parts = LIVE.getOrDefault(owner, NONE);
             if (!(level.getEntity(owner) instanceof LivingEntity living) || living.isRemoved()) {
                 if (parts.length > 0) discard(owner);
+                // Gone for good (died, out of range): don't keep looking it up every tick.
+                if (MISSING.addTo(owner, 1) >= FORGET_AFTER) {
+                    it.remove();
+                    MISSING.remove(owner);
+                }
                 continue;
             }
+            if (!MISSING.isEmpty()) MISSING.remove(owner);
             if (parts.length == 0 || parts[0].getParent() != living) {
                 if (parts.length > 0) discard(owner);
                 parts = build(living, entry.getValue());
