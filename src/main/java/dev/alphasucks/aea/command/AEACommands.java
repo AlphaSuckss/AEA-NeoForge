@@ -11,9 +11,12 @@ import dev.alphasucks.aea.legacy.TextFixes;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -44,6 +47,13 @@ public final class AEACommands {
                 })))
             .then(RedstonePulseCommand.command())
         );
+    }
+
+    /** After Apoli has carried the scales over. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void onClone(PlayerEvent.Clone event) {
+        if (!event.isWasDeath() || ModList.get().isLoaded("pehkui")) return;
+        if (event.getOriginal() instanceof ServerPlayer from && event.getEntity() instanceof ServerPlayer to) PehkuiScaleCommand.onRespawn(from, to);
     }
 
     static int guard(IntSupplier body) {

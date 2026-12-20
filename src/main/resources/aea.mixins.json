@@ -17,7 +17,8 @@
     "common.SummonMinionNameMixin",
     "common.ItemStackDurabilityMixin",
     "common.LivingEntityDamageAccessor",
-    "common.CrafterBlockMixin"
+    "common.CrafterBlockMixin",
+    "common.ScaleStateMixin"
   ],
   "client": [
     "client.LivingEntityRendererMixin",

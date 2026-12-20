@@ -2,6 +2,28 @@
 
 Every change to AEA for NeoForge 1.21.1, newest first.
 
+## 1.8.1
+
+### Added
+- AEA's `/scale` takes every form of Pehkui's command now, except `debug`. One line that doesn't parse stops a whole function from loading, so packs that use these work again:
+  - `delay set <ticks> [targets]`, without a scale type. It sets the delay of `pehkui:base`.
+  - `randomize`, `compute`, `nbt get` and `modifier get/add/remove/reset`.
+  - `delay get/reset` and `easing get/reset` with or without a type and target, and `persist set/get/reset`.
+  - `get` with any mix of type, entity and factor.
+  - Operations with a namespace, such as `pehkui:set`.
+- All of Pehkui's easings work in `/scale easing`.
+
+### Changed
+- `/scale get` gives a type's own scale, like Pehkui. `/scale compute` gives the scale with what it takes from other types, which is what `get` used to give.
+- `/scale reset` is instant, and also resets the delay, easing and modifiers, like Pehkui.
+- `/scale add`, `multiply` and the like count from the scale a running change is heading to, not from where it is.
+- Scale delays and easings are saved with the entity. They used to be lost when the server stopped.
+- `/scale persist set ... false` makes a scale reset on death. It used to do nothing.
+- A scale type or easing that doesn't exist gives an error. It used to do nothing.
+
+### Fixed
+- Easings named the way Pehkui names them, such as `quadratic_in` and `exponential_out`, were treated as `linear`.
+
 ## 1.8.0
 
 ### Before you update

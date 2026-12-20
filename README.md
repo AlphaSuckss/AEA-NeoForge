@@ -29,6 +29,7 @@ on top of **Overgrown's Apoli 1.150.1+ and Origins 1.49.0+ for NeoForge 1.21.1**
 | `dummy/` | The `aeaDummyPowers` gamerules for MmmMmmMmmMmm's target dummy. |
 | `compat/AEALoot` | `origins:origin` and `apoli:power` loot conditions (predicates). |
 | `command/` | `/aea validate`, `/aea validate fields`, `/aea upgrade <command>`, `/aea redstone pulse` (runs Apoli's `apoli:redstone_pulse`), Pehkui-compatible `/scale` when Pehkui is absent. |
+| `scale/` | What `/scale` keeps per entity besides the scale: delay, easing, persistence and modifiers (`ScaleSettings`, held on Apoli's `ScaleState`), and Pehkui's easings (`ScaleCurve`). |
 | `content/` | `origins:temporary_cobweb` (Origins 1.10.2 Arachnid webbing). |
 | `client/`, `mixin/client` | `sync:flip_model`, `sync:entity_texture_overlay`. |
 
