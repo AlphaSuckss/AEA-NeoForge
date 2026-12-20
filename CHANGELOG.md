@@ -2,6 +2,12 @@
 
 Every change to AEA for NeoForge 1.21.1, newest first.
 
+## 1.8.2
+
+### Fixed
+- Dying with more hearts from `/scale set pehkui:health` and `/scale persist set true` respawned the player with 20 health instead of full health.
+- The first trip back from the End removed what `/scale` did to health, reach and attack speed.
+
 ## 1.8.1
 
 ### Added

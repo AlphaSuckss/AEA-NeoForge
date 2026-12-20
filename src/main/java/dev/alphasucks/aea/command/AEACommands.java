@@ -49,11 +49,11 @@ public final class AEACommands {
         );
     }
 
-    /** After Apoli has carried the scales over. */
+    /** After Apoli has carried the scales over. Also runs on the way back from the End, which makes a new player too. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onClone(PlayerEvent.Clone event) {
-        if (!event.isWasDeath() || ModList.get().isLoaded("pehkui")) return;
-        if (event.getOriginal() instanceof ServerPlayer from && event.getEntity() instanceof ServerPlayer to) PehkuiScaleCommand.onRespawn(from, to);
+        if (ModList.get().isLoaded("pehkui")) return;
+        if (event.getOriginal() instanceof ServerPlayer from && event.getEntity() instanceof ServerPlayer to) PehkuiScaleCommand.onRespawn(from, to, event.isWasDeath());
     }
 
     static int guard(IntSupplier body) {

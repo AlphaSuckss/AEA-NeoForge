@@ -533,10 +533,17 @@ public final class PehkuiScaleCommand {
         return targets.size();
     }
 
-    /** Scales outlive death unless told not to. Ones kept as attributes don't, unless told to. */
-    public static void onRespawn(ServerPlayer original, ServerPlayer player) {
+    /** Scales outlive death unless told not to. Ones kept as attributes don't, unless told to. The End keeps them all. */
+    public static void onRespawn(ServerPlayer original, ServerPlayer player, boolean died) {
+        if (!died) {
+            for (String path : ATTRIBUTE_TYPES) setAttributeScale(player, pehkui(path), attributeScale(original, pehkui(path)));
+            // The game capped it at the health without the extra hearts.
+            if (attributeScale(original, pehkui("health")) != 1) player.setHealth(original.getHealth());
+            return;
+        }
         ScaleSettings settings = ScaleSettings.of(player);
         if (settings == null) return;
+        boolean full = player.getHealth() >= player.getMaxHealth();
         for (ResourceLocation id : allTypes()) {
             Boolean persist = settings.persist(id);
             ScaleType type = ScaleTypeCodec.resolve(id);
@@ -547,6 +554,7 @@ public final class PehkuiScaleCommand {
                 ScaleSettings.change(player, type, 1, 0, ScaleCurve.LINEAR);
             }
         }
+        if (full) player.setHealth(player.getMaxHealth());
     }
 
     // ---- nbt ----
