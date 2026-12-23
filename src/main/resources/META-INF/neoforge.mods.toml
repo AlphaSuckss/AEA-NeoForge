@@ -37,6 +37,9 @@ config="aea-dummy.mixins.json"
 [[mixins]]
 config="aea-backpacks.mixins.json"
 
+[[mixins]]
+config="aea-gui.mixins.json"
+
 [[dependencies.aea]]
     modId="neoforge"
     type="required"

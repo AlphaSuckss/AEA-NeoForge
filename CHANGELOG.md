@@ -2,6 +2,12 @@
 
 Every change to AEA for NeoForge 1.21.1, newest first.
 
+## Unreleased
+
+### Added
+- `action_on_hover` and `action_on_right_press` on `apoli:button` in `apoli:gui` menus. The hover action runs once each time the mouse or keyboard focus moves onto the button. The right press action follows the button's `press_condition` and `cooldown`, like a left press.
+- `aea:model`, a GUI element that draws Bedrock geo models in a box, like `apoli:entity` draws an entity. Its `layers` take the fields of `apoli:custom_model_render` in geometry mode, animations included. It can follow the mouse, spin, and fit itself to the box.
+
 ## 1.8.2
 
 ### Fixed

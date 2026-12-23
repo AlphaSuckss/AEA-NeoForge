@@ -70,6 +70,7 @@ public final class AEA {
         dev.alphasucks.aea.mindcontrol.MindControl.register(modBus);
         dev.alphasucks.aea.dummy.DummyPowers.register();
         dev.alphasucks.aea.dummy.DummyPowers.registerPayloads(modBus);
+        dev.alphasucks.aea.gui.GuiExtras.register(modBus);
         if (FMLEnvironment.dist.isClient()) {
             AEAClient.init(modBus);
         }
