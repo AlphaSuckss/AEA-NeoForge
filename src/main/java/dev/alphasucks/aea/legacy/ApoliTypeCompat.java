@@ -66,7 +66,16 @@ final class ApoliTypeCompat {
             case "distance_from_coordinates" -> o.addProperty("type", "aea:legacy_distance_from_coordinates");
             case "distance_from_spawn" -> o.addProperty("type", "aea:legacy_distance_from_spawn");
             // Apoli 2.9 exhausted the hunger bar directly; Overgrown lets modify_exhaustion change it.
-            case "exhaust" -> o.addProperty("type", "aea:legacy_exhaust");
+            // The power of the same name (interval + exhaustion) did go through modify_exhaustion.
+            case "exhaust" -> {
+                if (o.has("interval") || o.has("exhaustion")) {
+                    JsonObject action = new JsonObject();
+                    action.addProperty("type", "apoli:exhaust");
+                    action.add("amount", o.has("exhaustion") ? o.remove("exhaustion") : new JsonPrimitive(0));
+                    o.addProperty("type", "apoli:action_over_time");
+                    o.add("entity_action", action);
+                } else o.addProperty("type", "aea:legacy_exhaust");
+            }
             // Apoli 2.9 defaults that Overgrown changed.
             case "particle" -> {
                 if (o.has("particle")) {
@@ -92,6 +101,8 @@ final class ApoliTypeCompat {
                 if (o.has("protection_enchantment") && !o.has("entity_action")) {
                     o.addProperty("type", "aea:legacy_damage_over_time");
                     o.remove("damage_source");
+                } else if (!o.has("protection_enchantment")) {
+                    o.remove("protection_effectiveness"); // did nothing without an enchantment
                 }
             }
             default -> {

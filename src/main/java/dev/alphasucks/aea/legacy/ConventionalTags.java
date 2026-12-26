@@ -45,6 +45,7 @@ public final class ConventionalTags {
         EXACT.put("quartz", "gems/quartz");
         EXACT.put("amethysts", "gems/amethyst");
         EXACT.put("prismarine_crystals", "gems/prismarine");
+        EXACT.put("raw_ores", "raw_materials");
         // buckets
         EXACT.put("water_buckets", "buckets/water");
         EXACT.put("lava_buckets", "buckets/lava");
@@ -139,11 +140,11 @@ public final class ConventionalTags {
         String e = EXACT.get(p);
         if (e != null) return e;
         if (BIOMES.contains(p)) return "is_" + p;
-        if (p.startsWith("raw_") && p.endsWith("_ores")) {
+        if (p.startsWith("raw_") && p.endsWith("_ores") && p.length() > 9) {
             String m = p.substring(4, p.length() - 5);
             if (MATERIALS.contains(m)) return "raw_materials/" + m;
         }
-        if (p.startsWith("raw_") && p.endsWith("_blocks")) {
+        if (p.startsWith("raw_") && p.endsWith("_blocks") && p.length() > 11) {
             String m = p.substring(4, p.length() - 7);
             if (MATERIALS.contains(m)) return "storage_blocks/raw_" + m;
         }

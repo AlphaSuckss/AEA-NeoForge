@@ -3,6 +3,7 @@ package dev.alphasucks.aea;
 import com.mojang.logging.LogUtils;
 import dev.alphasucks.aea.client.AEAClient;
 import dev.alphasucks.aea.command.AEACommands;
+import dev.alphasucks.aea.command.PehkuiScaleCommand;
 import dev.alphasucks.aea.compat.AEAHooks;
 import dev.alphasucks.aea.compat.AEALoot;
 import dev.alphasucks.aea.compat.AEATypes;
@@ -15,6 +16,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
@@ -71,11 +73,16 @@ public final class AEA {
         dev.alphasucks.aea.dummy.DummyPowers.register();
         dev.alphasucks.aea.dummy.DummyPowers.registerPayloads(modBus);
         dev.alphasucks.aea.gui.GuiExtras.register(modBus);
+        dev.alphasucks.aea.boost.BlockTickBoosts.register();
+        dev.alphasucks.aea.recipe.RecipeVisibility.register();
+        dev.alphasucks.aea.scale.ExtraScales.register();
+        dev.alphasucks.aea.scale.ScaleCombat.register(modBus);
         if (FMLEnvironment.dist.isClient()) {
             AEAClient.init(modBus);
         }
         modBus.addListener(FMLCommonSetupEvent.class, e -> e.enqueueWork(() -> {
             AEATypes.registerAll();
+            if (!ModList.get().isLoaded("pehkui")) PehkuiScaleCommand.registerSelector();
             LOGGER.info("[AEA] Ready: legacy Origins 1.10.2 / Apoli 2.9 / Sync 1.11.8 support is active.");
         }));
     }

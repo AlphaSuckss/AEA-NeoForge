@@ -40,6 +40,12 @@ final class FieldAudit {
     private static final List<TypedConditionRegistry<?>> CONDITIONS = List.of(ConditionTypes.ENTITY, ConditionTypes.BI_ENTITY,
         ConditionTypes.BLOCK, ConditionTypes.ITEM, ConditionTypes.DAMAGE, ConditionTypes.FLUID, ConditionTypes.BIOME);
 
+    /** Apoli rewrites these old powers before their codec sees them, so the codec doesn't list the fields it used. */
+    private static final Map<String, Set<String>> REWRITTEN = Map.of(
+        "damage_over_time", Set.of("damage", "damage_easy", "damage_type", "damage_source", "protection_enchantment", "protection_effectiveness"),
+        "burn", Set.of("burn_duration"),
+        "modify_attribute", Set.of("attribute"));
+
     static int run(CommandSourceStack src) {
         Map<String, Integer> unknown = new TreeMap<>();
         for (Map.Entry<ResourceLocation, JsonElement> e : Diagnostics.POWERS.entrySet()) {
@@ -79,6 +85,7 @@ final class FieldAudit {
                 PowerType<?> pt = PowerTypeRegistry.get(id);
                 if (pt != null && !known) { known = true; keys.addAll(keys(pt.configCodec())); keys.addAll(POWER_COMMON); }
             }
+            if (powerRoot) keys.addAll(REWRITTEN.getOrDefault(id.getPath(), Set.of()));
             if (known && keys.size() > 1) {
                 for (String k : o.keySet()) {
                     if (k.equals("type") || keys.contains(k)) continue;

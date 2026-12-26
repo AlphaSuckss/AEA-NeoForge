@@ -341,6 +341,7 @@ public final class VanillaJsonUpgrader {
             case "entity_scores" -> {
                 if (c.has("entity")) c.addProperty("entity", entityTarget(c.get("entity").getAsString()));
             }
+            case "block_state_property" -> stateStrings(c.get("properties"));
             case "location_check" -> {
                 if (c.has("predicate") && c.get("predicate").isJsonObject()) locationPredicate(c.getAsJsonObject("predicate"));
             }
@@ -496,6 +497,15 @@ public final class VanillaJsonUpgrader {
     }
 
     /** biome→biomes, structure→structures, block tag→blocks "#tag", fluid fluid/tag→fluids. */
+    /** 1.20.1 took block state values as plain numbers and booleans; 1.21 only reads strings. */
+    private static void stateStrings(JsonElement state) {
+        if (!(state instanceof JsonObject o)) return;
+        for (Map.Entry<String, JsonElement> e : o.entrySet()) {
+            if (e.getValue() instanceof JsonPrimitive p && !p.isString()) e.setValue(new JsonPrimitive(p.getAsString()));
+            else if (e.getValue() instanceof JsonObject range) stateStrings(range);
+        }
+    }
+
     static void locationPredicate(JsonObject p) {
         if (p.has("biome") && !p.has("biomes")) { p.add("biomes", p.get("biome")); p.remove("biome"); }
         if (p.has("structure") && !p.has("structures")) { p.add("structures", p.get("structure")); p.remove("structure"); }
@@ -505,6 +515,7 @@ public final class VanillaJsonUpgrader {
                 if (!b.has("blocks")) b.addProperty("blocks", "#" + b.get("tag").getAsString().replaceFirst("^#", ""));
                 b.remove("tag");
             }
+            stateStrings(b.get("state"));
             if (b.has("blocks") && b.get("blocks").isJsonArray() && b.getAsJsonArray("blocks").size() == 1) b.add("blocks", b.getAsJsonArray("blocks").get(0));
         }
         if (p.has("fluid") && p.get("fluid").isJsonObject()) {
@@ -513,6 +524,7 @@ public final class VanillaJsonUpgrader {
                 if (!f.has("fluids")) f.addProperty("fluids", "#" + f.get("tag").getAsString().replaceFirst("^#", ""));
                 f.remove("tag");
             }
+            stateStrings(f.get("state"));
             if (f.has("fluid")) {
                 if (!f.has("fluids")) f.add("fluids", f.get("fluid"));
                 f.remove("fluid");

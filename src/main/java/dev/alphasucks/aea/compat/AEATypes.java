@@ -36,6 +36,8 @@ public final class AEATypes {
         dev.alphasucks.aea.transfer.TransferTypes.register();
         if (net.neoforged.fml.ModList.get().isLoaded("sophisticatedbackpacks")) dev.alphasucks.aea.backpack.BackpackCompat.register();
         dev.alphasucks.aea.minion.MinionNames.register();
+        Reg.action(dev.overgrown.apoli.action.ActionTypes.BLOCK, "aea:extra_block_ticks", new dev.alphasucks.aea.boost.ExtraBlockTicksAction());
+        Reg.action(dev.overgrown.apoli.action.ActionTypes.ENTITY, "aea:minecart_speed", new dev.alphasucks.aea.boost.MinecartSpeedAction());
         Reg.power(dev.alphasucks.aea.jade.JadeTooltipPower.ID.toString(), new dev.alphasucks.aea.jade.JadeTooltipPower());
         Reg.power(dev.alphasucks.aea.jade.JadeViewPower.ID.toString(), new dev.alphasucks.aea.jade.JadeViewPower());
         Reg.powerAlias("sync:modify_jade_tooltip", dev.alphasucks.aea.jade.JadeTooltipPower.ID.toString());

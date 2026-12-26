@@ -1,7 +1,10 @@
 package dev.alphasucks.aea.legacy;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 import dev.alphasucks.aea.AEA;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 
 import java.util.ArrayList;
@@ -173,6 +176,9 @@ public final class CommandUpgrader {
                 if (cmd.size() > 2 && cmd.get(2).equals("sweeping")) cmd.set(2, "minecraft:sweeping_edge");
             }
             case "tellraw" -> cmd = textArg(cmd, 2, dv);
+            case "w", "tell", "msg" -> { if (cmd.size() > 2) cmd = longMessage(cmd, 2, cmd.get(1), "commands.message.display.incoming"); }
+            case "say" -> cmd = longMessage(cmd, 1, "@a", "chat.type.announcement");
+            case "me" -> cmd = longMessage(cmd, 1, "@a", "chat.type.emote");
             case "title" -> {
                 if (cmd.size() > 3 && Set.of("title", "subtitle", "actionbar").contains(cmd.get(2))) cmd = textArg(cmd, 3, dv);
             }
@@ -196,6 +202,41 @@ public final class CommandUpgrader {
         }
         out.addAll(cmd);
         return out;
+    }
+
+    private static final Pattern MESSAGE_SELECTOR = Pattern.compile("@[parse](?![a-z0-9_])(\\[[^\\]]*])?");
+
+    /** 1.20.5 stopped taking messages over 256 characters. Say the same thing with {@code tellraw}, which has no limit. */
+    private static List<String> longMessage(List<String> cmd, int idx, String targets, String translation) {
+        String message = String.join(" ", cmd.subList(Math.min(idx, cmd.size()), cmd.size()));
+        if (message.length() <= 256) return cmd;
+        JsonArray text = new JsonArray();
+        text.add("");
+        Matcher m = MESSAGE_SELECTOR.matcher(message);
+        int at = 0;
+        while (m.find()) {
+            if (m.start() > at) text.add(message.substring(at, m.start()));
+            text.add(selector(m.group()));
+            at = m.end();
+        }
+        if (at < message.length()) text.add(message.substring(at));
+        JsonArray with = new JsonArray();
+        with.add(selector("@s"));
+        with.add(text);
+        JsonObject line = new JsonObject();
+        line.addProperty("translate", translation);
+        line.add("with", with);
+        if (idx == 2) {
+            line.addProperty("color", "gray");
+            line.addProperty("italic", true);
+        }
+        return new ArrayList<>(List.of("tellraw", targets, line.toString()));
+    }
+
+    private static JsonObject selector(String selector) {
+        JsonObject o = new JsonObject();
+        o.addProperty("selector", selector);
+        return o;
     }
 
     /** JSON text component from token {@code idx} to the end of the command. */
@@ -374,6 +415,7 @@ public final class CommandUpgrader {
             }
             case "get", "remove" -> { if (i < c.size()) out.add(isEntity ? fixPath(c.get(i++), dv) : c.get(i++)); }
             case "modify" -> {
+                String path = i < c.size() ? c.get(i) : "";
                 if (i < c.size()) out.add(isEntity ? fixPath(c.get(i++), dv) : c.get(i++));
                 if (i < c.size()) { String mode = c.get(i++); out.add(mode); if (mode.equals("insert") && i < c.size()) out.add(c.get(i++)); }
                 if (i < c.size()) {
@@ -385,6 +427,15 @@ public final class CommandUpgrader {
                             if (nbt != null) {
                                 if (nbt.contains("Count") || nbt.contains("tag")) nbt = NbtUpgrader.fixPartialItem(nbt, dv);
                                 else NbtUpgrader.fixEntityLike(nbt, dv);
+                                v = nbt.toString();
+                            }
+                        } else if (v.startsWith("[") && isEntity) {
+                            v = entityList(path, v, dv);
+                        } else if (v.startsWith("{") && v.contains("Attributes")) {
+                            // Entity data kept in storage: the pack's own paths still say "Attributes", so only the entries change.
+                            CompoundTag nbt = NbtUpgrader.parse(v);
+                            if (nbt != null && nbt.contains("Attributes", Tag.TAG_LIST)) {
+                                nbt.put("Attributes", NbtUpgrader.fixAttributes(nbt.getList("Attributes", Tag.TAG_COMPOUND)));
                                 v = nbt.toString();
                             }
                         }
@@ -402,6 +453,16 @@ public final class CommandUpgrader {
         }
         out.addAll(c.subList(Math.min(i, c.size()), c.size()));
         return out;
+    }
+
+    /** The value of {@code data modify entity … <key> set value [..]}, for the lists whose entries changed. */
+    private static String entityList(String key, String value, int dv) {
+        if (!Set.of("Attributes", "ActiveEffects", "HandItems", "ArmorItems", "Items", "Inventory").contains(key)) return value;
+        CompoundTag nbt = NbtUpgrader.parse("{" + key + ":" + value + "}");
+        if (nbt == null) return value;
+        NbtUpgrader.fixEntityLike(nbt, dv);
+        for (String k : nbt.getAllKeys()) return nbt.get(k).toString();
+        return value;
     }
 
     private static int target(List<String> c, int i, List<String> out) {
@@ -572,11 +633,19 @@ public final class CommandUpgrader {
         if (!(path.contains("tag") || path.contains("Count") || path.contains("ActiveEffects") || path.contains("Attributes"))) return path;
         List<String> segs = pathSegments(path);
         StringBuilder sb = new StringBuilder();
-        boolean inItem = false;
+        boolean inItem = false, inAttributes = false;
         for (int i = 0; i < segs.size(); i++) {
             String s = segs.get(i);
             boolean bracket = s.startsWith("[") || s.startsWith("{");
             if (bracket) {
+                if (inAttributes && s.startsWith("[{")) {
+                    CompoundTag c = NbtUpgrader.parse(s.substring(1, s.length() - 1));
+                    if (c != null) {
+                        ListTag one = new ListTag();
+                        one.add(c);
+                        s = "[" + NbtUpgrader.fixAttributes(one).get(0) + "]";
+                    }
+                }
                 if (inItem && s.startsWith("[{")) {
                     CompoundTag c = NbtUpgrader.parse(s.substring(1, s.length() - 1));
                     if (c != null) s = "[" + NbtUpgrader.fixPartialItem(c, dv) + "]";
@@ -618,6 +687,8 @@ public final class CommandUpgrader {
             } else {
                 if (name.equals("ActiveEffects")) replacement = "active_effects";
                 else if (name.equals("Attributes")) replacement = "attributes";
+                else if (inAttributes && name.equals("Base")) replacement = "base";
+                inAttributes = name.equals("Attributes");
             }
             if (sb.length() > 0) sb.append('.');
             sb.append(replacement != null ? replacement : s);

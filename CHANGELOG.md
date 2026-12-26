@@ -2,11 +2,48 @@
 
 Every change to AEA for NeoForge 1.21.1, newest first.
 
-## Unreleased
+## 1.9.0
 
 ### Added
 - `action_on_hover` and `action_on_right_press` on `apoli:button` in `apoli:gui` menus. The hover action runs once each time the mouse or keyboard focus moves onto the button. The right press action follows the button's `press_condition` and `cooldown`, like a left press.
 - `aea:model`, a GUI element that draws Bedrock geo models in a box, like `apoli:entity` draws an entity. Its `layers` take the fields of `apoli:custom_model_render` in geometry mode, animations included. It can follow the mouse, spin, and fit itself to the box.
+- `aea:extra_block_ticks` block action: one block entity, such as a furnace or a modded machine, ticks extra times each tick for a while.
+- `aea:minecart_speed` entity action: sets one minecart's top speed on rails, up from vanilla's 8 blocks a second, for a while or until set again.
+- Recipe viewers such as REI, and the recipe book, no longer show the recipes of `apoli:recipe` powers to players without the power. Packs can hide other crafting recipes the same way with `data/<namespace>/aea/recipe_visibility/*.json`, a list of `recipes` and the `power` that shows them. What can be crafted doesn't change.
+- Seven Pehkui scale types that `/scale` accepted but ignored now work, in `apoli:scale` too. As in Pehkui, all but the interaction box ones also follow `base`:
+  - `flight`: creative flight speed.
+  - `view_bobbing`: how much the camera bobs while walking.
+  - `drops`: the size of items the entity drops or throws.
+  - `projectiles`: the size of projectiles it shoots. Their speed stays the same.
+  - `explosions`: the size of explosions it causes.
+  - `interaction_box_width` and `interaction_box_height`: how big it is to aim at, attack and use, without changing its hitbox.
+
+### Changed
+- The `motion` scale now works on players: walking, sprinting, swimming, moving in the air and creative flight. It follows `base`, as it already did for mobs, so small origins move slower and big ones faster unless their `motion` is set to make up for it.
+
+### Fixed
+- `origins:exhaust` powers from 1.20 packs load again. They were being turned into the exhaust action, which isn't a power.
+- 1.20 packs that put a single entry where a list goes (`conditions`, `actions`, `effects`, `stacks`, `modifiers` and more), wrote numbers or true/false in quotes, or wrote names like `"EAT"` in capitals (or as a number, like `"draw_phase": 0`) load again.
+- `*:` works in the sprites of a 1.20 power's badges.
+- Pehkui's `@s[pehkui.scale_nbt={...}]` works in selectors without Pehkui. 1.20 packs that check it before setting a size, like Medieval Origins, change size again.
+- `*` works in the middle of an id in 1.20 powers, like `mypack:*_cooldown`.
+- `play_sound` actions from 1.20 packs with a `category` like `"PLAYERS"`, `"blocks"` or a number load again.
+- 1.20 modifiers with a list in their own `modifier` load again when the list only adds and multiplies the base.
+- Origin icons with enchantments, banner patterns or an armor trim keep them.
+- `/w`, `/tell`, `/msg`, `/say` and `/me` with more than 256 characters in 1.20 packs work again.
+- 1.20 books with page links written as numbers, and items with a name or lore that isn't valid text, can be given again.
+- A 1.20 power using the `c:raw_ores` tag no longer stops its whole file from being upgraded.
+- 1.20 predicates with plain numbers or true/false for block states load again.
+- `data` commands in 1.20 packs that change one attribute, like `Attributes[{Name:"generic.max_health"}].Base`, did nothing. Attributes kept in storage and copied onto a mob work too.
+- Villager trades added by a 1.20 pack's `data` commands keep their prices and item data.
+- A 1.20 function with `horse.jump_strength` written without quotes in NBT no longer fails to load.
+- One misspelled enchantment on a 1.20 item no longer removes the item's name, lore and everything else.
+- A 1.20 `command` written as a list of one loads again.
+- When a 1.20 power sets both a damage `source` and a `damage_type`, the `source` is used, as it was on 1.20.
+- `/aea validate fields` no longer lists a `key` on inventory conditions that the pack never had, or the damage, burn and attribute fields of 1.20 powers that do work.
+- The `attack`, `defense` and `mining_speed` scales did nothing, from both `apoli:scale` and `/scale`. Damage is now multiplied by the attacker's attack and divided by the target's defense, after `modify_damage` and before armor, and break speed is multiplied by `mining_speed`. This stays off when Pehkui is installed, or when the installed Apoli applies these scales itself.
+- 1.20.1 packs: item `nbt` conditions on a goat horn's `instrument` never matched.
+- 1.20.1 packs: an empty `slots` list in inventory conditions and actions matched no slots. It means every slot again.
 
 ## 1.8.2
 

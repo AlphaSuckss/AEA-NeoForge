@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * Upgrades Apoli 2.9 / Origins 1.10 / Sync 1.11 power, origin and layer JSON from legacy (≤1.20.4) packs
@@ -40,6 +41,51 @@ public final class ApoliJsonUpgrader {
         return ApoliTypeCompat.root(walk(root, dv));
     }
 
+    /** Apoli 2.9 filled in {@code *} in a power's inline badge sprites too; Origins reads those without knowing the file. */
+    public static void badgeSprites(JsonElement root, String namespace) {
+        if (!(root instanceof JsonObject o)) return;
+        if (o.get("badges") instanceof JsonArray badges) {
+            for (JsonElement b : badges) {
+                if (b instanceof JsonObject bo && bo.get("sprite") instanceof JsonPrimitive p && p.getAsString().startsWith("*:")) {
+                    bo.addProperty("sprite", namespace + p.getAsString().substring(1));
+                }
+            }
+        }
+        if (!type(o).equals("multiple")) return;
+        for (Map.Entry<String, JsonElement> e : o.entrySet()) {
+            if (e.getValue() instanceof JsonObject sub && sub.has("type")) badgeSprites(sub, namespace);
+        }
+    }
+
+    private static final Pattern WILDCARD_PATH = Pattern.compile("#?[a-z0-9_.*-]+:[a-z0-9_./*-]*\\*[a-z0-9_./*-]*");
+
+    /**
+     * Apoli 2.9 filled in a {@code *} anywhere in an id inside a power: {@code dwarf:*_cd} in {@code dwarf:grindstone} is
+     * {@code dwarf:grindstone_cd}. Overgrown only knows {@code *:} and {@code *:*}, so the path is filled in here.
+     */
+    public static void wildcards(JsonElement e, String power) {
+        if (e instanceof JsonArray a) {
+            for (int i = 0; i < a.size(); i++) {
+                String id = wildcard(a.get(i), power);
+                if (id != null) a.set(i, new JsonPrimitive(id));
+                else wildcards(a.get(i), power);
+            }
+        } else if (e instanceof JsonObject o) {
+            for (Map.Entry<String, JsonElement> entry : o.entrySet()) {
+                String id = entry.getKey().equals("name") || entry.getKey().equals("description") ? null : wildcard(entry.getValue(), power);
+                if (id != null) entry.setValue(new JsonPrimitive(id));
+                else wildcards(entry.getValue(), power);
+            }
+        }
+    }
+
+    private static String wildcard(JsonElement e, String power) {
+        if (!(e instanceof JsonPrimitive p) || !p.isString() || !WILDCARD_PATH.matcher(p.getAsString()).matches()) return null;
+        String id = p.getAsString();
+        int colon = id.indexOf(':');
+        return id.substring(0, colon) + id.substring(colon).replace("*", power);
+    }
+
     private static JsonElement walk(JsonElement e, int dv) {
         if (e instanceof JsonArray arr) {
             for (int i = 0; i < arr.size(); i++) arr.set(i, walk(arr.get(i), dv));
@@ -63,6 +109,7 @@ public final class ApoliJsonUpgrader {
     private static void fixObject(JsonObject o, int dv) {
         String type = type(o);
 
+        LooseJson.fix(o, type);
         for (String f : BOOLEAN_FIELDS) {
             if (o.get(f) instanceof JsonPrimitive v && !v.isBoolean()) o.addProperty(f, Boolean.parseBoolean(v.getAsString()));
         }
@@ -138,8 +185,17 @@ public final class ApoliJsonUpgrader {
                         break;
                     }
                 }
+                if (isGoatHorn(s)) o.addProperty("type", "aea:legacy_nbt");
             }
         }
+
+        // An empty "slots" list meant every slot on Apoli 2.9; Overgrown takes it as no slots.
+        if (INVENTORY_TYPES.contains(type) && o.get("slots") instanceof JsonArray slots && slots.isEmpty()) o.remove("slots");
+
+        // Calio read a sound category by its enum name, in any case or as its number. Overgrown calls two of them something else.
+        if (type.equals("play_sound") && o.get("category") instanceof JsonPrimitive c) o.addProperty("category", soundCategory(c));
+
+        if (o.has("operation") && o.get("modifier") instanceof JsonArray nested) nestedModifiers(o, nested);
 
         // Damage "type" condition given a 1.19-style message id ("indirectMagic", "magic.player"): use the damage type id.
         if (type.equals("type") && o.has("damage_type") && o.get("damage_type").isJsonPrimitive()) {
@@ -194,13 +250,12 @@ public final class ApoliJsonUpgrader {
             o.remove("space");
         }
 
-        // Legacy damage source description → damage type.
-        if (o.has("source") && o.get("source").isJsonObject() && !o.has("damage_type")
-            && type.equals("damage")) {
+        // Legacy damage source description → damage type. Apoli 2.9 used the source when a pack wrote both.
+        if (o.has("source") && o.get("source").isJsonObject() && type.equals("damage")) {
             o.addProperty("damage_type", damageTypeFor(o.getAsJsonObject("source")));
             o.remove("source");
         }
-        if (type.equals("damage_over_time") && o.has("damage_source") && o.get("damage_source").isJsonObject() && !o.has("damage_type")) {
+        if (type.equals("damage_over_time") && o.has("damage_source") && o.get("damage_source").isJsonObject()) {
             o.addProperty("damage_type", damageTypeFor(o.getAsJsonObject("damage_source")));
             o.remove("damage_source");
         }
@@ -246,11 +301,65 @@ public final class ApoliJsonUpgrader {
         ApoliTypeCompat.fix(o, type, dv);
     }
 
+    private static final List<String> SOUND_CATEGORIES =
+        List.of("master", "music", "record", "weather", "block", "hostile", "neutral", "players", "ambient", "voice");
+
+    private static String soundCategory(JsonPrimitive c) {
+        if (c.isNumber()) {
+            int i = c.getAsInt();
+            return i >= 0 && i < SOUND_CATEGORIES.size() ? SOUND_CATEGORIES.get(i) : c.getAsString();
+        }
+        String s = c.getAsString().toLowerCase(Locale.ROOT);
+        return s.equals("records") ? "record" : s.equals("blocks") ? "block" : s;
+    }
+
+    /**
+     * Apoli 2.9 let a modifier's own value be modified by a list; Overgrown takes one. A list that only adds to and multiplies
+     * the base is written as an expression instead.
+     */
+    private static void nestedModifiers(JsonObject o, JsonArray nested) {
+        if (nested.isEmpty()) {
+            o.remove("modifier");
+            return;
+        }
+        if (nested.size() == 1) {
+            o.add("modifier", nested.get(0));
+            return;
+        }
+        String start = o.has("resource") ? o.get("resource").getAsString() : o.has("value") ? "(" + o.get("value").getAsString() + ")" : "0";
+        StringBuilder add = new StringBuilder(start), multiply = new StringBuilder("1");
+        for (JsonElement e : nested) {
+            if (!(e instanceof JsonObject m) || m.has("resource") || m.has("modifier") || !m.has("operation")
+                || !(m.get("value") instanceof JsonPrimitive v) || !v.isNumber()) return;
+            switch (m.get("operation").getAsString()) {
+                case "add_base_early", "addition" -> add.append(" + (").append(v.getAsBigDecimal().toPlainString()).append(')');
+                case "multiply_base_additive", "multiply_base" -> multiply.append(" + (").append(v.getAsBigDecimal().toPlainString()).append(')');
+                default -> { return; }
+            }
+        }
+        o.addProperty("value", "(" + add + ") * (" + multiply + ")");
+        o.remove("resource");
+        o.remove("modifier");
+    }
+
     private static final String[] VANILLA_ITEM_TAGS = {"CustomModelData", "Enchantments", "StoredEnchantments", "display",
         "Damage", "Unbreakable", "Potion", "CustomPotionEffects", "CustomPotionColor", "AttributeModifiers", "SkullOwner",
         "BlockEntityTag", "HideFlags", "RepairCost", "Trim", "Fireworks", "Explosion", "pages", "author", "title",
         "generation", "EntityTag", "ChargedProjectiles", "Charged", "LodestonePos", "LodestoneDimension", "LodestoneTracked",
         "BucketVariantTag", "CanDestroy", "CanPlaceOn"};
+
+    private static final Set<String> INVENTORY_TYPES =
+        Set.of("inventory", "inventory_action", "modify_inventory", "replace_inventory", "drop_inventory");
+
+    /**
+     * {@code {instrument:"minecraft:ponder_goat_horn"}}. Checked by its value too, since "instrument" is also a block state
+     * property and entity {@code nbt} conditions come through here as well.
+     */
+    private static boolean isGoatHorn(String nbt) {
+        if (!nbt.contains("instrument")) return false;
+        CompoundTag tag = NbtUpgrader.parse(nbt);
+        return tag != null && tag.getString("instrument").endsWith("_goat_horn");
+    }
 
     /** Apoli 2.9 power types whose {@code key} defaulted to the primary active key. */
     private static final Set<String> KEYED_POWERS =
@@ -263,6 +372,8 @@ public final class ApoliJsonUpgrader {
     public static void defaultKeys(JsonElement root) {
         if (!(root instanceof JsonObject o)) return;
         defaultKey(o);
+        // Only sub-powers: "inventory" and "toggle" are also a condition and an action, which have no key.
+        if (!type(o).equals("multiple")) return;
         for (Map.Entry<String, JsonElement> e : o.entrySet()) {
             if (e.getValue() instanceof JsonObject sub && sub.has("type")) defaultKeys(sub);
         }

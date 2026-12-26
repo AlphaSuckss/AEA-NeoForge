@@ -18,7 +18,18 @@
     "common.ItemStackDurabilityMixin",
     "common.LivingEntityDamageAccessor",
     "common.CrafterBlockMixin",
-    "common.ScaleStateMixin"
+    "common.ScaleStateMixin",
+    "common.MinecartSpeedMixin",
+    "common.ScaleTypeInvoker",
+    "common.PlayerScaleMixin",
+    "common.LivingEntityMotionMixin",
+    "common.EntityDropScaleMixin",
+    "common.ThrownItemScaleMixin",
+    "common.ProjectileScaleMixin",
+    "common.EvokerFangsScaleMixin",
+    "common.ExplosionScaleMixin",
+    "common.InteractionBoxMixin",
+    "common.RecipeVisibilityMixin"
   ],
   "client": [
     "client.LivingEntityRendererMixin",
@@ -28,7 +39,10 @@
     "client.WalkAnimationStateAccessor",
     "client.LivingEntitySoundsInvoker",
     "client.MobSoundsInvoker",
-    "client.MobRendererMinionNameMixin"
+    "client.MobRendererMinionNameMixin",
+    "client.ProjectileUtilPickMixin",
+    "client.LocalPlayerFlightMixin",
+    "client.ViewBobbingMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -1,5 +1,7 @@
 package dev.alphasucks.aea.legacy;
 
+import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
 import com.mojang.serialization.Dynamic;
 import dev.alphasucks.aea.AEA;
 import net.minecraft.SharedConstants;
@@ -84,12 +86,75 @@ public final class NbtUpgrader {
     public static CompoundTag fixItemStack(CompoundTag legacy, int fromVersion) {
         if (fromVersion >= currentVersion()) return legacy;
         try {
+            CompoundTag stack = legacy.copy();
+            if (stack.get("tag") instanceof CompoundTag tag) {
+                dropUnknownEnchantments(tag);
+                fixTexts(tag.get("pages"), fromVersion);
+                if (tag.get("display") instanceof CompoundTag display) fixDisplay(display, fromVersion);
+            }
             Dynamic<Tag> out = DataFixers.getDataFixer().update(References.ITEM_STACK,
-                new Dynamic<>(NbtOps.INSTANCE, legacy.copy()), fromVersion, currentVersion());
+                new Dynamic<>(NbtOps.INSTANCE, stack), fromVersion, currentVersion());
             return out.getValue() instanceof CompoundTag c ? c : legacy;
         } catch (Throwable t) {
             AEA.LOGGER.debug("[AEA] Item stack upgrade failed for {}: {}", legacy, t.toString());
             return legacy;
+        }
+    }
+
+    /** Book pages and lore: each line is a text component in a string. */
+    private static void fixTexts(Tag lines, int fromVersion) {
+        if (!(lines instanceof ListTag list) || list.getElementType() != Tag.TAG_STRING) return;
+        for (int i = 0; i < list.size(); i++) list.set(i, StringTag.valueOf(TextComponents.fixString(list.getString(i), fromVersion)));
+    }
+
+    /** 1.20.1 ignored a name or lore it couldn't read, such as plain text without quotes; on 1.21 it fails the whole item. */
+    private static void fixDisplay(CompoundTag display, int fromVersion) {
+        if (display.contains("Name", Tag.TAG_STRING)) {
+            String name = display.getString("Name");
+            if (isJson(name) && !isEmptyText(name)) display.putString("Name", TextComponents.fixString(name, fromVersion));
+            else display.remove("Name");
+        }
+        if (display.get("Lore") instanceof ListTag lore && lore.getElementType() == Tag.TAG_STRING) {
+            lore.removeIf(line -> isEmptyText(line.getAsString()));
+            if (lore.isEmpty() || !lore.stream().allMatch(line -> isJson(line.getAsString()))) display.remove("Lore");
+            else fixTexts(lore, fromVersion);
+        }
+    }
+
+    private static boolean isEmptyText(String json) {
+        return json.isBlank() || json.trim().equals("null");
+    }
+
+    private static boolean isJson(String text) {
+        try {
+            JsonParser.parseString(text);
+            return true;
+        } catch (JsonParseException e) {
+            return false;
+        }
+    }
+
+    /** Every enchantment in 1.20.1. */
+    private static final Set<String> ENCHANTMENTS = Set.of("aqua_affinity", "bane_of_arthropods", "binding_curse", "blast_protection",
+        "channeling", "depth_strider", "efficiency", "feather_falling", "fire_aspect", "fire_protection", "flame", "fortune",
+        "frost_walker", "impaling", "infinity", "knockback", "looting", "loyalty", "luck_of_the_sea", "lure", "mending", "multishot",
+        "piercing", "power", "projectile_protection", "protection", "punch", "quick_charge", "respiration", "riptide", "sharpness",
+        "silk_touch", "smite", "soul_speed", "sweeping", "swift_sneak", "thorns", "unbreaking", "vanishing_curse",
+        "sweeping_edge", "density", "breach", "wind_burst");
+
+    /**
+     * 1.20.1 skipped a vanilla enchantment that doesn't exist (a typo in the pack); on 1.21 it fails the whole item. An empty
+     * entry stays behind, so the item keeps the glint it had.
+     */
+    private static void dropUnknownEnchantments(CompoundTag tag) {
+        for (String key : new String[]{"Enchantments", "StoredEnchantments"}) {
+            if (!(tag.get(key) instanceof ListTag list)) continue;
+            for (int i = 0; i < list.size(); i++) {
+                if (!(list.get(i) instanceof CompoundTag e) || !e.contains("id", Tag.TAG_STRING)) continue;
+                String id = e.getString("id");
+                if (id.startsWith("minecraft:")) id = id.substring(10);
+                if (!id.contains(":") && !ENCHANTMENTS.contains(id)) list.set(i, new CompoundTag());
+            }
         }
     }
 
@@ -179,7 +244,8 @@ public final class NbtUpgrader {
     }
 
     private static final Set<String> SINGLE_ITEM_KEYS = Set.of("Item", "SelectedItem", "ArmorItem", "SaddleItem",
-        "DecorItem", "Book", "RecordItem", "FireworksItem", "Trident", "item", "Offhand");
+        "DecorItem", "Book", "RecordItem", "FireworksItem", "Trident", "item", "Offhand",
+        "buy", "buyB", "sell");
     private static final Set<String> ITEM_LIST_KEYS = Set.of("Inventory", "HandItems", "ArmorItems", "Items",
         "EnderItems", "item_list", "Equipment");
 
@@ -206,6 +272,8 @@ public final class NbtUpgrader {
             } else if (key.equals("Attributes") && value instanceof ListTag list) {
                 tag.remove(key);
                 tag.put("attributes", fixAttributes(list));
+            } else if (key.equals("Offers") && value instanceof CompoundTag offers) {
+                for (Tag t : offers.getList("Recipes", Tag.TAG_COMPOUND)) fixEntityLike((CompoundTag) t, fromVersion);
             } else if (key.equals("Passengers") && value instanceof ListTag list) {
                 for (Tag t : list) if (t instanceof CompoundTag c) fixEntityLike(c, fromVersion);
             }

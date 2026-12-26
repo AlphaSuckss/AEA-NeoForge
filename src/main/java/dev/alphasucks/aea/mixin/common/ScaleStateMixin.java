@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import dev.alphasucks.aea.scale.ExtraScales;
 import dev.alphasucks.aea.scale.ScaleCurve;
 import dev.alphasucks.aea.scale.ScaleSettings;
 import dev.alphasucks.aea.scale.ScaleStateExtras;
@@ -12,7 +13,9 @@ import dev.overgrown.apoli.scale.ScaleState;
 import dev.overgrown.apoli.scale.ScaleType;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.entity.Entity;
 import org.jetbrains.annotations.Nullable;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -27,6 +30,7 @@ public abstract class ScaleStateMixin implements ScaleStateExtras {
     @Shadow private short[] total;
     @Shadow private float[] cache;
     @Shadow private float[] own;
+    @Shadow @Final private Entity owner;
 
     @Unique private ScaleSettings aea$settings;
 
@@ -76,6 +80,7 @@ public abstract class ScaleStateMixin implements ScaleStateExtras {
     @Inject(method = "storeCache", at = @At("HEAD"))
     private void aea$applyModifiers(long gameTime, int generation, float partial, boolean perTick, CallbackInfo ci) {
         if (aea$settings != null) aea$settings.recompute(own, cache);
+        ExtraScales.onResolved(owner, cache);
     }
 
     @Inject(method = "save", at = @At("RETURN"))

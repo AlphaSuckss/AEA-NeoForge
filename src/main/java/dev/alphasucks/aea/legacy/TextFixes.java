@@ -102,7 +102,7 @@ public final class TextFixes {
         if (s.contains("minecraft:grass")) s = GRASS.matcher(s).replaceAll("minecraft:short_grass");
         if (s.contains("minecraft:scute")) s = SCUTE.matcher(s).replaceAll("minecraft:turtle_scute");
         if (s.contains("minecraft:sweeping")) s = SWEEPING.matcher(s).replaceAll("minecraft:sweeping_edge");
-        if (s.contains("horse.jump_strength")) s = JUMP.matcher(s).replaceAll("minecraft:generic.jump_strength");
+        if (s.contains("horse.jump_strength")) s = JUMP.matcher(s).replaceAll("$1generic.jump_strength"); // as written: it may be unquoted SNBT
         return s;
     }
 

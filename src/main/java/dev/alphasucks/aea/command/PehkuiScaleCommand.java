@@ -28,13 +28,16 @@ import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.NbtPathArgument;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.commands.arguments.selector.EntitySelectorParser;
+import net.minecraft.commands.arguments.selector.options.EntitySelectorOptions;
 import net.minecraft.core.Holder;
 import net.minecraft.nbt.CollectionTag;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.NumericTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.TagParser;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.commands.data.EntityDataAccessor;
@@ -68,9 +71,6 @@ public final class PehkuiScaleCommand {
 
     /** Pehkui types Apoli's scale system has no equivalent for, changed through vanilla attributes. */
     private static final List<String> ATTRIBUTE_TYPES = List.of("reach", "block_reach", "entity_reach", "health", "attack_speed");
-    /** Pehkui types with nothing behind them here. They are accepted and do nothing, so packs using them do not error. */
-    private static final List<String> UNSUPPORTED_TYPES = List.of("interaction_box_width", "interaction_box_height",
-        "view_bobbing", "flight", "drops", "projectiles", "explosions");
     private static final List<String> MODIFIERS = List.of("identity", "base_multiplier", "base_divisor", "motion_multiplier",
         "motion_divisor", "width_multiplier", "height_multiplier", "reach_multiplier");
 
@@ -330,7 +330,7 @@ public final class PehkuiScaleCommand {
 
     private static boolean known(ResourceLocation id) {
         return ScaleTypeCodec.resolve(id) != null
-            || pehkuiNamespace(id) && (ATTRIBUTE_TYPES.contains(id.getPath()) || UNSUPPORTED_TYPES.contains(id.getPath()));
+            || pehkuiNamespace(id) && ATTRIBUTE_TYPES.contains(id.getPath());
     }
 
     private static ResourceLocation type(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
@@ -593,6 +593,15 @@ public final class PehkuiScaleCommand {
         CompoundTag out = new CompoundTag();
         if (!types.isEmpty()) out.put("pehkui:scale_data_types", types);
         return out;
+    }
+
+    /** Pehkui's {@code @s[pehkui.scale_nbt={...}]}, the {@code nbt} option for scales. */
+    public static void registerSelector() {
+        EntitySelectorOptions.register("pehkui.scale_nbt", parser -> {
+            boolean inverted = parser.shouldInvertValue();
+            CompoundTag wanted = new TagParser(parser.getReader()).readStruct();
+            parser.addPredicate(e -> NbtUtils.compareNbt(wanted, nbtOf(e), true) != inverted);
+        }, parser -> true, Component.literal("Entities with scale NBT"));
     }
 
     /** Works like {@code /data get entity}. */

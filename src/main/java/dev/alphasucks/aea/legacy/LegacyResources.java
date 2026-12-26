@@ -264,8 +264,12 @@ public final class LegacyResources {
                         el = WorldgenUpgrader.upgrade(el);
                     } else if (apoli) {
                         if (cat.equals("badges") && el.isJsonObject()) ApoliJsonUpgrader.defaultBadgeType(el.getAsJsonObject());
-                        if (cat.equals("powers")) ApoliJsonUpgrader.defaultKeys(el);
+                        if (cat.equals("powers")) {
+                            ApoliJsonUpgrader.wildcards(el, path.substring("powers/".length(), path.lastIndexOf('.')));
+                            ApoliJsonUpgrader.defaultKeys(el);
+                        }
                         el = ApoliJsonUpgrader.upgrade(el, info.dataVersion());
+                        if (cat.equals("powers")) ApoliJsonUpgrader.badgeSprites(el, id.getNamespace());
                         if (cat.equals("powers") && Diagnostics.POWERS.size() < 50000) Diagnostics.POWERS.put(id, el);
                     } else if (info.upgradeContent()) {
                         String c = cat.endsWith("s") ? cat.substring(0, cat.length() - 1) : cat;

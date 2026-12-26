@@ -4,7 +4,9 @@
   "package": "dev.alphasucks.aea.compat.origins.mixin",
   "plugin": "dev.alphasucks.aea.compat.origins.OriginsMixinPlugin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": [],
+  "mixins": [
+    "OriginLoaderMixin"
+  ],
   "client": [
     "ChooseOriginScreenMixin"
   ],
